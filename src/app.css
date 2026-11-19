@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root {
+  --paper: #fffaf4;
+  --surface: #fff;
+  --ink: #38291f;
+  --muted: #796657;
+  --accent: #a94716;
+  --accent-light: #fff0e1;
+  --line: #eadbcd;
+  --green: #39674e;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+button,
+a,
+input {
+  font: inherit;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #b65320;
+  outline-offset: 3px;
+}
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 1rem;
+  z-index: 50;
+  padding: 0.6rem 1rem;
+  background: var(--ink);
+  color: white;
+  border-radius: 0.5rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-6xl px-5 md:px-8;
+  }
+  .card {
+    @apply rounded-panel border border-line bg-white;
+  }
+  .button-primary {
+    @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-3 text-sm font-bold text-white transition hover:bg-[#873610];
+  }
+  .button-secondary {
+    @apply inline-flex items-center justify-center rounded-xl border border-line bg-white px-4 py-3 text-sm font-bold text-ink transition hover:border-accent;
+  }
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[.14em] text-accent;
+  }
+  .field {
+    @apply mt-2 w-full rounded-xl border border-line bg-white px-3 py-3 text-ink placeholder:text-muted focus:border-accent;
+  }
+  .option {
+    @apply flex w-full items-center gap-3 rounded-xl border border-line bg-white p-3 text-left transition hover:border-accent;
+  }
+  .option-selected {
+    @apply border-2 border-accent bg-[#fff0e1] p-[11px];
+  }
+  .number-button {
+    @apply grid h-9 place-items-center rounded-lg border border-line text-xs font-semibold text-muted;
+  }
+  .number-answered {
+    @apply border-[#bbd4c1] bg-[#edf6ee] text-green;
+  }
+  .number-current {
+    @apply border-2 border-accent bg-[#fff0e1] text-accent;
+  }
+}
+.route-loading-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  background: #f0dfcf;
+}
+.route-loading-bar::after {
+  position: absolute;
+  inset: 0 auto 0 -40%;
+  width: 40%;
+  background: #a94716;
+  content: "";
+  animation: route-loading 1.1s ease-in-out infinite;
+}
+@keyframes route-loading {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}

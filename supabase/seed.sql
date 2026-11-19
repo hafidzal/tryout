@@ -1,0 +1,2 @@
+-- Bank soal pratinjau. Aman dijalankan berulang; lihat migrasi seed untuk daftar soalnya.
+-- Gunakan supabase/migrations/20261118000002_seed_preview_questions.sql sebagai sumber data.
