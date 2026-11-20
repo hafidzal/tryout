@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Mascot, Wordmark } from "@/spa/components/Brand";
+import { Link, useNavigate } from "react-router-dom";
+import { Wordmark } from "@/spa/components/Brand";
+import { completeSession } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/client";
+
+const configuredCheckout = import.meta.env.VITE_SCALEV_CHECKOUT_URL?.trim();
+const checkoutUrl = URL.canParse(configuredCheckout ?? "") ? new URL(configuredCheckout) : null;
+const scalevCheckout = checkoutUrl?.protocol === "https:" ? checkoutUrl.href : null;
 
 export function LoginPage({ callback = false }: { callback?: boolean }) {
   const [email, setEmail] = useState("");
+  const [sentEmail, setSentEmail] = useState("");
+  const [token, setToken] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(callback);
   const callbackStarted = useRef(false);
@@ -41,12 +48,7 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
         if (error) throw error;
         if (!data.session) throw new Error("Tautan tidak berlaku. Minta tautan masuk yang baru.");
 
-        const response = await fetch("/api/auth/complete", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${data.session.access_token}` },
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error ?? "Akun ini belum mendapat akses aktif.");
+        await completeSession(data.session.access_token);
         navigate("/dashboard", { replace: true });
       } catch (error) {
         setMessage(
@@ -61,32 +63,59 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
     void completeSignIn();
   }, [callback, navigate]);
 
-  async function sendSignInLink(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function requestCode(address: string) {
+    if (busy) return;
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/auth/request-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: address }),
       });
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error ?? "Tautan masuk belum bisa dikirim. Coba lagi.");
+        throw new Error(result.error ?? "Kode masuk belum bisa dikirim. Coba lagi.");
       const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim().toLowerCase(),
+        email: address,
         options: {
           emailRedirectTo: `${location.origin}/auth/callback`,
           shouldCreateUser: false,
         },
       });
       if (error) throw error;
-      setMessage("Tautan masuk sudah dikirim. Periksa email kamu.");
+      setSentEmail(address);
+      setToken("");
+      setMessage(
+        "Periksa email untuk kode masuk. Jika email juga berisi tautan, tautan itu tetap bisa digunakan.",
+      );
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Tautan masuk belum bisa dikirim. Coba lagi.",
+        error instanceof Error ? error.message : "Kode masuk belum bisa dikirim. Coba lagi.",
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !sentEmail) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: sentEmail,
+        token: token.trim(),
+        type: "email",
+      });
+      if (error || !data.session) {
+        throw new Error("Kode salah atau sudah kedaluwarsa. Periksa kode atau minta kode baru.");
+      }
+      await completeSession(data.session.access_token);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Kode belum bisa diverifikasi.");
     } finally {
       setBusy(false);
     }
@@ -95,39 +124,99 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
   return (
     <main id="main" className="grid min-h-screen place-items-center px-5 py-10">
       <section className="card w-full max-w-md p-8">
-        <div className="flex items-center justify-between gap-3">
-          <Wordmark />
-          <Mascot pose="wave" size={80} className="rounded-2xl bg-[#fff0e1] p-2" />
-        </div>
+        <Wordmark />
         <h1 className="mt-5 text-3xl font-bold">Masuk untuk mulai tryout</h1>
         <p className="mt-3 leading-6 text-muted">
-          Tautan masuk dikirim ke email peserta yang sudah terdaftar.
+          Kode masuk dikirim ke email peserta yang sudah terdaftar.
         </p>
         {message && (
           <p role="status" className="mt-5 rounded-xl bg-[#fff0e1] p-3 text-sm">
             {message}
           </p>
         )}
-        <form onSubmit={sendSignInLink} className="mt-6 space-y-4">
-          <label className="block text-sm font-bold" htmlFor="email">
-            Email peserta
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="field"
-              autoComplete="email"
-            />
-          </label>
-          <button disabled={busy} className="button-primary w-full">
-            {busy ? "Memproses…" : "Kirim tautan masuk"}
-          </button>
-        </form>
+        {sentEmail ? (
+          <form onSubmit={verifyCode} className="mt-6 space-y-4">
+            <p className="text-sm text-muted">
+              Email tujuan <strong>{sentEmail}</strong>
+            </p>
+            <label className="block text-sm font-bold" htmlFor="otp">
+              Kode OTP
+              <input
+                id="otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]+"
+                required
+                disabled={busy}
+                value={token}
+                onChange={(event) => setToken(event.target.value)}
+                className="field"
+              />
+            </label>
+            <button disabled={busy} className="button-primary w-full">
+              {busy ? "Memproses…" : "Verifikasi dan masuk"}
+            </button>
+            <div className="flex justify-between gap-3 text-sm">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setSentEmail("");
+                  setToken("");
+                  setMessage("");
+                }}
+              >
+                Ganti email
+              </button>
+              <button type="button" disabled={busy} onClick={() => void requestCode(sentEmail)}>
+                Kirim ulang kode
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void requestCode(email.trim().toLowerCase());
+            }}
+            className="mt-6 space-y-4"
+          >
+            <label className="block text-sm font-bold" htmlFor="email">
+              Email peserta
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="field"
+                autoComplete="email"
+              />
+            </label>
+            <button disabled={busy} className="button-primary w-full">
+              {busy ? "Memproses…" : "Kirim kode OTP"}
+            </button>
+          </form>
+        )}
         <p className="mt-4 text-center text-xs text-muted">
-          Hanya email whitelist yang bisa masuk.
+          Hanya email peserta terdaftar yang bisa masuk.
         </p>
+        {!sentEmail && !callback && (
+          <div className="mt-6 space-y-3 border-t border-line pt-5 text-center">
+            {scalevCheckout && (
+              <>
+                <p className="text-sm text-muted">Sekali bayar untuk semua program aktif.</p>
+                <a href={scalevCheckout} className="button-secondary w-full">
+                  Beli Akses Tryout
+                </a>
+              </>
+            )}
+            <Link to="/aktivasi" className="text-sm font-semibold text-accent hover:underline">
+              Sudah bayar? Lihat petunjuk aktivasi
+            </Link>
+          </div>
+        )}
       </section>
     </main>
   );

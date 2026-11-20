@@ -11,3 +11,14 @@ export const supabase = createClient(url, key, {
     flowType: "pkce",
   },
 });
+
+export function createPasswordClient() {
+  return createClient(url!, key!, {
+    auth: {
+      storageKey: "tryout-admin-password",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

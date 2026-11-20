@@ -14,7 +14,7 @@ Satu container Node.js menyajikan React dan API Express. PostgreSQL, akun Auth, 
 
 - Gunakan instance yang sudah memuat katalog dan soal. Pada database yang sudah dipakai proyek ini, jalankan [migrasi pengamanan percobaan](../supabase/migrations/20261119120000_secure_practice_attempts.sql) sebelum mulai menggunakan image baru. Untuk sistem yang sudah aktif, lakukan migrasi dan pergantian backend dalam jendela maintenance yang sama. Workflow GitHub tidak menjalankan migrasi otomatis.
 - Di Supabase Auth, atur Site URL ke origin HTTPS dan tambahkan URL `https://DOMAIN/auth/callback` ke Redirect URLs.
-- Untuk pembelian Clicky, verifikasi pembayaran terlebih dahulu, masukkan atau aktifkan email pada `allowed_participants`, dan pastikan email itu juga tersedia sebagai pengguna Supabase Auth. Form login memakai `shouldCreateUser: false`. Peserta aktif mendapat akses ke seluruh program aktif. Alur ini belum mengimpor transaksi atau mengirim magic link otomatis saat pembayaran.
+- Sebelum mengaktifkan webhook Scalev, jalankan [migrasi Scalev](../supabase/migrations/20261120120000_scalev_fulfillment.sql) di database production. Aktifkan SMTP dan gunakan [template OTP](templates/login-otp.html) untuk **Magic Link** dan **Confirm Signup**, agar akun baru yang belum mengonfirmasi email bisa memverifikasi kepemilikannya dengan kode.
 
 ## Siapkan GitHub
 
@@ -24,6 +24,7 @@ Pada repository, buat environment `production`. Isi variabel dan secret berikut.
 | --- | --- | --- |
 | Variable | `VITE_SUPABASE_URL` | URL proyek Supabase |
 | Variable | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key Supabase |
+| Variable | `VITE_SCALEV_CHECKOUT_URL` | URL HTTPS produk atau link pembayaran Scalev yang membuka checkout |
 | Variable | `VPS_HOST` | IP publik atau hostname VPS |
 | Variable | `VPS_USER` | Pengguna SSH deploy |
 | Variable | `VPS_PORT` | Port SSH, opsional. Default `22` |
@@ -32,6 +33,40 @@ Pada repository, buat environment `production`. Isi variabel dan secret berikut.
 | Secret | `VPS_KNOWN_HOSTS` | Entri host key SSH yang sudah dicocokkan dengan fingerprint dari konsol VPS |
 
 Untuk port SSH nonstandar, format hostname di `known_hosts` adalah `[hostname]:port`. Tambahkan public key pasangannya ke akun deploy di VPS. Rahasia Supabase service-role tetap berada di VPS.
+
+## Login admin tanpa pembelian
+
+Untuk setiap admin, buat akun dengan email dan password di **Supabase → Authentication → Users**. Gunakan email yang mereka kuasai dan konfirmasikan emailnya saat membuat akun. Buat atau perbarui baris email yang sama di `allowed_participants`, dengan `role=admin` dan `is_active=true`. Gunakan huruf kecil untuk email. Admin masuk lewat `https://tryoutsma.my.id/admin/login` dengan password masing-masing. Pembayaran dan OTP tidak diperlukan untuk alur ini.
+
+## Hubungkan checkout Scalev
+
+1. Buat produk sekali bayar dan salin `variant_unique_id`. Minta email peserta sebagai email checkout. Atur redirect setelah bayar ke `https://tryoutsma.my.id/aktivasi`.
+2. Isi `VITE_SCALEV_CHECKOUT_URL` di environment GitHub `production`. Di `/opt/tryout-app/.env.production`, isi `SCALEV_MODE=live`, `SCALEV_VARIANT_ID`, dan `SCALEV_WEBHOOK_SIGNING_SECRET`. Signing secret hanya diperlukan di VPS.
+3. Setelah migrasi database dan deployment berjalan, daftarkan `https://tryoutsma.my.id/api/webhooks/scalev` di Scalev dan pilih `order.created` serta `payment.received`.
+4. Bandingkan pesanan uji dari lingkungan test Scalev dengan baris `scalev_orders`. Pesanan lunas yang variannya cocok akan memperoleh `activated_at` setelah akun tersedia. Peserta kemudian meminta OTP dari halaman login.
+
+Akses yang sudah dinonaktifkan oleh admin tidak diaktifkan ulang secara otomatis. Tinjau pesanan dengan `last_error = 'participant_inactive'` secara manual. Pesanan yang emailnya kosong, varian tidak cocok, atau memiliki beberapa baris produk juga perlu ditinjau manual. Refund belum mengubah hak akses otomatis. Lihat [panduan integrasi Scalev](https://dev.scalev.com/docs/sell-one-time-software-with-scalev).
+
+## Uji lokal tanpa pembayaran
+
+Jalankan Docker Desktop dan siapkan Supabase lokal dengan CLI.
+
+```bash
+npm run setup:local
+npx supabase start --workdir .supabase-local
+```
+
+Buat `.env.development.local` dengan URL API, publishable key (atau anon key), dan secret server (atau service_role key) yang ditampilkan oleh Supabase lokal. Samakan `SUPABASE_URL` dan `VITE_SUPABASE_URL` ke URL lokal serta set `SUPABASE_PUBLISHABLE_KEY` dan `VITE_SUPABASE_PUBLISHABLE_KEY` ke key publik lokal. Simpan key server lokal di `SUPABASE_SERVICE_ROLE_KEY`. Set `APP_ORIGIN=http://localhost:3000`, `SCALEV_MODE=simulate`, dan `VITE_DEV_BYPASS_AUTH=false`. Mode simulasi hanya bisa dipakai di luar production dan memerlukan URL Supabase loopback di frontend serta backend.
+
+File development ini diprioritaskan saat tes lokal, sehingga pengaturan yang sudah ada di `.env.local` bisa tetap disimpan. Set `VITE_SCALEV_CHECKOUT_URL=` di file development untuk menyembunyikan tombol checkout production saat simulasi.
+
+Jalankan `npm run dev`, lalu di terminal kedua jalankan:
+
+```bash
+npm run simulate:payment -- peserta-uji@example.test
+```
+
+Simulasi mengirim pembayaran sebelum event pesanan dan mengulang satu event, sehingga keduanya ikut diuji. Tunggu beberapa detik, minta OTP dari halaman login lokal, lalu buka inbox lokal yang tercantum pada keluaran `supabase start`. Kode berasal dari email yang ditangkap secara lokal, jadi tidak perlu membeli produk atau mengirim lewat Sumopod. Katalog lokal memakai soal pratinjau. Setelah selesai, jalankan `npx supabase stop --workdir .supabase-local`.
 
 ## Deploy dan verifikasi
 

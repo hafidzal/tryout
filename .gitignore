@@ -9,3 +9,5 @@ node_modules/
 !.env.production.example
 /dist/
 .deploy*
+
+/.supabase-local/

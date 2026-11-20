@@ -19,6 +19,12 @@ const ReviewPage = lazy(() =>
 const LoginPage = lazy(() =>
   import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })),
 );
+const AdminLoginPage = lazy(() =>
+  import("./pages/AdminLoginPage").then((module) => ({ default: module.AdminLoginPage })),
+);
+const ActivationPage = lazy(() =>
+  import("./pages/ActivationPage").then((module) => ({ default: module.ActivationPage })),
+);
 const AdminPage = lazy(() =>
   import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })),
 );
@@ -177,7 +183,6 @@ function RouteLoadingIndicator() {
 
 function Protected({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
-  const location = useLocation();
   const [allowed, setAllowed] = useState<boolean | null>(devBypass ? true : null);
 
   useEffect(() => {
@@ -214,8 +219,7 @@ function Protected({ children, admin = false }: { children: ReactNode; admin?: b
       </main>
     );
   }
-  if (!user && !devBypass)
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user && !devBypass) return <Navigate to="/login" replace />;
   if (allowed === false) return <Navigate to="/login?error=session" replace />;
   return admin && !devBypass ? <AdminGate>{children}</AdminGate> : <>{children}</>;
 }
@@ -258,6 +262,8 @@ export default function App() {
       >
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/aktivasi" element={<ActivationPage />} />
           <Route path="/auth/callback" element={<LoginPage callback />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route

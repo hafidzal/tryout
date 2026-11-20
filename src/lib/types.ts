@@ -20,7 +20,6 @@ export type Section = {
   title: string;
   description: string;
   recommended_minutes: number;
-  question_count?: number;
 };
 export type ExamProgram = {
   id: string;

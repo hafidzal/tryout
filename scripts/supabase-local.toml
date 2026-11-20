@@ -1,0 +1,19 @@
+project_id = "tryout-sma-local"
+
+[db.seed]
+enabled = false
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Kode verifikasi Tryout SMA Unggulan"
+content_path = "./supabase/templates/login-otp.html"
+
+[auth.email.template.magic_link]
+subject = "Kode masuk Tryout SMA Unggulan"
+content_path = "./supabase/templates/login-otp.html"

@@ -4,15 +4,18 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import { config } from "./config/env.mjs";
+import { startScalevWorker } from "./payments/scalev-worker.mjs";
 import { router as adminRoutes } from "./routes/admin.mjs";
 import { router as authRoutes } from "./routes/auth.mjs";
 import { router as catalogRoutes } from "./routes/catalog.mjs";
 import { router as practiceRoutes } from "./routes/practice.mjs";
+import { router as scalevRoutes } from "./routes/scalev.mjs";
 
 export function createApp({ serveDist = true } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.use(cors({ origin: config.origin, credentials: true }));
+  app.use(scalevRoutes);
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
   app.use("/api", (_req, res, next) => {
@@ -46,6 +49,8 @@ export function startApi(options) {
     const server = createApp(options).listen(config.port);
     server.once("error", reject);
     server.once("listening", () => {
+      const stopScalevWorker = startScalevWorker();
+      server.once("close", stopScalevWorker);
       const address = server.address();
       console.log(`API React berjalan di http://localhost:${address.port}`);
       resolve({

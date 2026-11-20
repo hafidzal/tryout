@@ -1,12 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const envPath = path.resolve(process.cwd(), ".env.local");
-if (process.env.NODE_ENV !== "production" && fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
-    if (match && !process.env[match[1]]) {
-      process.env[match[1]] = match[2].replace(/^['"]|['"]$/g, "");
+if (process.env.NODE_ENV !== "production") {
+  for (const file of [".env.development.local", ".env.local"]) {
+    const envPath = path.resolve(process.cwd(), file);
+    if (!fs.existsSync(envPath)) continue;
+    for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+      const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+      if (match && process.env[match[1]] === undefined) {
+        process.env[match[1]] = match[2].replace(/^['"]|['"]$/g, "");
+      }
     }
   }
 }
@@ -22,6 +25,7 @@ export const config = {
   production,
   port: Number(process.env.PORT ?? 3001),
   supabaseUrl: process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL,
+  frontendSupabaseUrl: process.env.VITE_SUPABASE_URL,
   publishableKey:
     process.env.SUPABASE_PUBLISHABLE_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
