@@ -30,6 +30,8 @@ Satu container Node.js menyajikan React dan API Express. PostgreSQL, akun Auth, 
 
 - Untuk menambah soal Pradita Latihan 1 dan menerbitkan Latihan 2, deploy aset audio baru, lalu jalankan [migrasi perluasan Pradita](../supabase/migrations/20261121120000_expand_pradita_tes_tpa.sql) setelah migrasi Pradita pertama.
 
+Untuk menerapkan kedelapan perubahan konten tersebut sekaligus lewat SQL Editor setelah deploy aset, jalankan [SQL gabungan rilis 21 November 2026](content-release-20261121.sql). File ini menjalankan perubahan dalam satu transaksi. Supabase CLI tetap menggunakan file individual dalam `supabase/migrations` untuk mencatat riwayat migrasi.
+
 ## Siapkan GitHub
 
 Pada repository, buat environment `production`. Isi variabel dan secret berikut.
