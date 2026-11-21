@@ -15,6 +15,20 @@ Satu container Node.js menyajikan React dan API Express. PostgreSQL, akun Auth, 
 - Gunakan instance yang sudah memuat katalog dan soal. Pada database yang sudah dipakai proyek ini, jalankan [migrasi pengamanan percobaan](../supabase/migrations/20261119120000_secure_practice_attempts.sql) sebelum mulai menggunakan image baru. Untuk sistem yang sudah aktif, lakukan migrasi dan pergantian backend dalam jendela maintenance yang sama. Workflow GitHub tidak menjalankan migrasi otomatis.
 - Di Supabase Auth, atur Site URL ke origin HTTPS dan tambahkan URL `https://DOMAIN/auth/callback` ke Redirect URLs.
 - Sebelum mengaktifkan webhook Scalev, jalankan [migrasi Scalev](../supabase/migrations/20261120120000_scalev_fulfillment.sql) di database production. Aktifkan SMTP dan gunakan [template OTP](templates/login-otp.html) untuk **Magic Link** dan **Confirm Signup**, agar akun baru yang belum mengonfirmasi email bisa memverifikasi kepemilikannya dengan kode.
+- Untuk menerbitkan NST 2 Latihan 1, deploy versi aplikasi yang mendukung subtes tanpa soal, lalu jalankan [migrasi NST 2](../supabase/migrations/20261120130000_seed_kemala_nst2_latihan1.sql) di Supabase production. Migrasi ini menambahkan lima subtes dan bank soal English Test. Tidak ada perubahan pada variabel atau secret.
+- Untuk menerbitkan Math Test NST 2 Latihan 1, deploy kode agar gambar soal tersedia, lalu jalankan [migrasi Math Test](../supabase/migrations/20261120140000_seed_kemala_nst2_latihan1_math.sql) setelah migrasi katalog NST 2.
+
+- Untuk menerbitkan Biology Test NST 2 Latihan 1, deploy kode yang menyertakan gambar soal, lalu jalankan [migrasi Biology Test](../supabase/migrations/20261120150000_seed_kemala_nst2_latihan1_biology.sql) setelah migrasi katalog NST 2.
+
+- Untuk menerbitkan Chemistry Test NST 2 Latihan 1, deploy kode yang menyertakan gambar soal, lalu jalankan [migrasi Chemistry Test](../supabase/migrations/20261120160000_seed_kemala_nst2_latihan1_chemistry.sql) setelah migrasi katalog NST 2.
+
+- Untuk menerbitkan Physics Test NST 2 Latihan 1, deploy kode yang menyertakan gambar soal, lalu jalankan [migrasi Physics Test](../supabase/migrations/20261120170000_seed_kemala_nst2_latihan1_physics.sql) setelah migrasi katalog NST 2.
+
+- Untuk menerbitkan NST 2 Latihan 2, deploy kode dengan aset soal, lalu jalankan [migrasi Latihan 2](../supabase/migrations/20261121100000_seed_kemala_nst2_latihan2.sql) setelah migrasi katalog NST 2. Math, Biology, Chemistry, dan Physics siap dikerjakan. English tampil sebagai Segera hadir.
+
+- Untuk menerbitkan TES TPA Latihan 1 SMA Pradita Dirgantara, deploy aplikasi dan aset audio, lalu jalankan [migrasi Pradita](../supabase/migrations/20261121110000_seed_pradita_tes_tpa_latihan1.sql) di Supabase production.
+
+- Untuk menambah soal Pradita Latihan 1 dan menerbitkan Latihan 2, deploy aset audio baru, lalu jalankan [migrasi perluasan Pradita](../supabase/migrations/20261121120000_expand_pradita_tes_tpa.sql) setelah migrasi Pradita pertama.
 
 ## Siapkan GitHub
 

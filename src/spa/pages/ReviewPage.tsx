@@ -5,6 +5,7 @@ import { Shell } from "@/spa/App";
 import type { ReviewQuestion } from "@/lib/types";
 import { Mascot } from "@/spa/components/Brand";
 import { LoadingState } from "@/spa/components/LoadingState";
+import { QuestionMedia } from "@/spa/components/QuestionMedia";
 
 export function ReviewPage() {
   const { attemptId = "" } = useParams();
@@ -77,13 +78,7 @@ export function ReviewPage() {
                   </span>
                 </summary>
                 <p className="mt-4 whitespace-pre-line">{question.question_text}</p>
-                {question.question_image_url && (
-                  <img
-                    src={question.question_image_url}
-                    alt="Ilustrasi soal"
-                    className="mt-4 h-auto max-w-full rounded-xl border border-line"
-                  />
-                )}
+                {question.question_image_url && <QuestionMedia url={question.question_image_url} />}
                 <p className="mt-3 text-sm text-muted">
                   Jawabanmu: {question.selected_option ?? "Belum dijawab"} · Kunci:{" "}
                   {question.correct_option ?? "Belum tersedia"}

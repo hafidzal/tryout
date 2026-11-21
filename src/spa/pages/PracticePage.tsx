@@ -5,6 +5,7 @@ import { Shell } from "@/spa/App";
 import type { OptionKey, PracticeQuestion } from "@/lib/types";
 import { Mascot } from "@/spa/components/Brand";
 import { LoadingState } from "@/spa/components/LoadingState";
+import { QuestionMedia } from "@/spa/components/QuestionMedia";
 
 const letters: OptionKey[] = ["A", "B", "C", "D", "E"];
 
@@ -14,6 +15,7 @@ export function PracticePage() {
   const [questions, setQuestions] = useState<PracticeQuestion[]>([]);
   const [attemptId, setAttemptId] = useState("");
   const [sectionTitle, setSectionTitle] = useState(slug ?? "Subtes");
+  const [sectionSlug, setSectionSlug] = useState(slug);
   const [backHref, setBackHref] = useState("/dashboard");
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<(OptionKey | null)[]>([]);
@@ -22,11 +24,14 @@ export function PracticePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
+    setActionError("");
+    setIndex(0);
 
     async function loadPractice() {
       try {
@@ -59,6 +64,7 @@ export function PracticePage() {
         setSeconds((questionData.minutes ?? 15) * 60);
         setAttemptId(attemptData.attemptId as string);
         setSectionTitle(questionData.section?.title ?? slug ?? "Subtes");
+        setSectionSlug(questionData.section?.slug ?? slug);
         if (questionData.set?.id) setBackHref(`/exams/sets/${questionData.set.id}`);
         setAnswers(Array(questionData.questions.length).fill(null));
         setFlags(Array(questionData.questions.length).fill(false));
@@ -88,11 +94,17 @@ export function PracticePage() {
   const submitting = useRef(false);
   const savingAnswer = useRef(false);
   const question = questions[index];
+  const passageEnd =
+    sectionSlug === "english" || sectionSlug === "bahasa-inggris"
+      ? (question?.question_text.lastIndexOf("\n\n") ?? -1)
+      : -1;
+  const isLastQuestion = index === questions.length - 1;
 
   async function saveAnswer(selected: OptionKey | null, isFlagged = flags[index]) {
     if (!attemptId || !question || submitting.current || savingAnswer.current) return;
     savingAnswer.current = true;
     setSaving(true);
+    setActionError("");
     try {
       const response = await apiFetch("/api/practice/answer", {
         method: "POST",
@@ -108,8 +120,12 @@ export function PracticePage() {
         const result = await response.json();
         throw new Error(result.error ?? "Jawaban belum tersimpan.");
       }
+      setAnswers((previous) =>
+        previous.map((answer, item) => (item === index ? selected : answer)),
+      );
+      setFlags((previous) => previous.map((flag, item) => (item === index ? isFlagged : flag)));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Jawaban belum tersimpan.");
+      setActionError(cause instanceof Error ? cause.message : "Jawaban belum tersimpan.");
     } finally {
       savingAnswer.current = false;
       setSaving(false);
@@ -120,6 +136,7 @@ export function PracticePage() {
     if (!attemptId || submitting.current || savingAnswer.current) return;
     submitting.current = true;
     setSubmitting(true);
+    setActionError("");
     try {
       const response = await apiFetch("/api/practice/submit", {
         method: "POST",
@@ -132,7 +149,7 @@ export function PracticePage() {
       }
       navigate(`/review/${attemptId}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Hasil latihan belum bisa disimpan.");
+      setActionError(cause instanceof Error ? cause.message : "Hasil latihan belum bisa disimpan.");
     } finally {
       submitting.current = false;
       setSubmitting(false);
@@ -181,12 +198,7 @@ export function PracticePage() {
                   <button
                     disabled={saving || isSubmitting}
                     className="text-accent"
-                    onClick={() => {
-                      const next = [...flags];
-                      next[index] = !next[index];
-                      setFlags(next);
-                      void saveAnswer(answers[index], next[index]);
-                    }}
+                    onClick={() => void saveAnswer(answers[index], !flags[index])}
                   >
                     {flags[index] ? "⚑ Ditandai ragu-ragu" : "Tandai ragu-ragu"}
                   </button>
@@ -197,21 +209,23 @@ export function PracticePage() {
                     style={{ width: `${((index + 1) / questions.length) * 100}%` }}
                   />
                 </div>
-                <h2 className="mt-8 whitespace-pre-line text-2xl font-bold leading-relaxed">
-                  {question.question_text}
-                </h2>
-                {question.question_image_url && (
-                  <img
-                    src={question.question_image_url}
-                    alt="Ilustrasi soal"
-                    className="mt-6 h-auto max-w-full rounded-xl border border-line"
-                  />
+                {passageEnd >= 0 && (
+                  <div className="mt-6 whitespace-pre-line rounded-xl border border-line bg-paper p-4 text-base leading-7">
+                    {question.question_text.slice(0, passageEnd)}
+                  </div>
                 )}
+                <h2 className="mt-6 whitespace-pre-line text-xl font-bold leading-relaxed sm:text-2xl">
+                  {passageEnd >= 0
+                    ? question.question_text.slice(passageEnd + 2)
+                    : question.question_text}
+                </h2>
+                {question.question_image_url && <QuestionMedia url={question.question_image_url} />}
                 <div className="mt-6 grid gap-3" role="radiogroup">
                   {letters.map((letter) => {
                     const text = question[
                       `option_${letter.toLowerCase()}` as keyof PracticeQuestion
                     ] as string;
+                    if (!text.trim()) return null;
                     return (
                       <button
                         key={letter}
@@ -219,12 +233,7 @@ export function PracticePage() {
                         disabled={saving || isSubmitting}
                         aria-checked={answers[index] === letter}
                         className={`option ${answers[index] === letter ? "option-selected" : ""}`}
-                        onClick={() => {
-                          const next = [...answers];
-                          next[index] = letter;
-                          setAnswers(next);
-                          void saveAnswer(letter);
-                        }}
+                        onClick={() => void saveAnswer(letter)}
                       >
                         <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line font-bold">
                           {letter}
@@ -237,28 +246,41 @@ export function PracticePage() {
                 <div className="mt-8 flex justify-between">
                   <button
                     className="button-secondary"
-                    disabled={!index}
+                    disabled={!index || saving || isSubmitting}
                     onClick={() => setIndex((value) => value - 1)}
                   >
                     ← Sebelumnya
                   </button>
-                  <button
-                    className="button-primary"
-                    onClick={() => setIndex((value) => Math.min(questions.length - 1, value + 1))}
-                  >
-                    Soal berikutnya →
-                  </button>
+                  {isLastQuestion ? (
+                    <button
+                      className="button-primary"
+                      disabled={!attemptId || saving || isSubmitting}
+                      onClick={finish}
+                    >
+                      {isSubmitting ? "Menyimpan hasil…" : "Selesai dan lihat pembahasan"}
+                    </button>
+                  ) : (
+                    <button
+                      className="button-primary"
+                      disabled={saving || isSubmitting}
+                      onClick={() => setIndex((value) => Math.min(questions.length - 1, value + 1))}
+                    >
+                      Soal berikutnya →
+                    </button>
+                  )}
                 </div>
               </section>
               <aside className="card h-fit p-5">
                 <b>{questions.length} soal</b>
                 <p className="mt-1 text-xs text-muted">
-                  {answers.filter(Boolean).length} dijawab · {saving ? "Menyimpan…" : "Tersimpan"}
+                  {answers.filter(Boolean).length} dijawab
+                  {saving ? " · Menyimpan…" : ""}
                 </p>
                 <div className="mt-5 grid grid-cols-5 gap-2">
                   {questions.map((_, item) => (
                     <button
                       key={item}
+                      disabled={saving || isSubmitting}
                       className={`number-button ${index === item ? "number-current" : ""} ${answers[item] ? "number-answered" : ""}`}
                       onClick={() => setIndex(item)}
                     >
@@ -266,13 +288,20 @@ export function PracticePage() {
                     </button>
                   ))}
                 </div>
-                <button
-                  disabled={!attemptId || saving || isSubmitting}
-                  className="mt-6 w-full rounded-xl bg-ink p-3 text-sm font-bold text-white disabled:opacity-40"
-                  onClick={finish}
-                >
-                  Selesai dan lihat pembahasan
-                </button>
+                {!isLastQuestion && (
+                  <button
+                    disabled={!attemptId || saving || isSubmitting}
+                    className="mt-6 w-full rounded-xl bg-ink p-3 text-sm font-bold text-white disabled:opacity-40"
+                    onClick={finish}
+                  >
+                    Selesai dan lihat pembahasan
+                  </button>
+                )}
+                {actionError && (
+                  <p role="alert" className="mt-3 text-sm text-red-700">
+                    {actionError}
+                  </p>
+                )}
               </aside>
             </div>
           </>

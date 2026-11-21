@@ -39,18 +39,24 @@ export function Wordmark() {
   );
 }
 
+const schoolAssets = {
+  kemala: "school-kemala-outline.webp",
+  taruna: "school-taruna-outline.webp",
+  pradita: "school-pradita-outline.png",
+} as const;
+
 export function SchoolMark({
   school,
   size,
   className = "",
 }: {
-  school: "kemala" | "taruna";
+  school: keyof typeof schoolAssets;
   size: number;
   className?: string;
 }) {
   return (
     <img
-      src={`/brand/school-${school}-outline.webp`}
+      src={`/brand/${schoolAssets[school]}`}
       alt=""
       width={size}
       height={size}

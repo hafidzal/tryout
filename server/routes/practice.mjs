@@ -67,6 +67,83 @@ async function loadSectionQuestions(sectionId) {
   }
 }
 
+router.get("/api/practice/history", requireIdentity, async (req, res) => {
+  const packages = new Map();
+  const pageSize = 200;
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await admin
+      .from("practice_attempts")
+      .select(
+        `
+        id, section_id, completed_at, total_correct, total_questions,
+        section:practice_sections!inner(
+          exam_set:exam_sets!inner(
+            id, title, sections:practice_sections(id, title, order_index),
+            exam_type:exam_types(program:exam_programs(name))
+          )
+        )
+      `,
+      )
+      .eq("participant_id", req.participant.id)
+      .eq("status", "completed")
+      .not("completed_at", "is", null)
+      .gt("total_questions", 0)
+      .order("completed_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+
+    for (const attempt of data) {
+      const set = attempt.section.exam_set;
+      if (!packages.has(set.id)) packages.set(set.id, { set, attempts: new Map() });
+      const { attempts } = packages.get(set.id);
+      if (!attempts.has(attempt.section_id)) attempts.set(attempt.section_id, attempt);
+    }
+    if (data.length < pageSize) break;
+  }
+
+  const history = [];
+  for (const { set, attempts } of packages.values()) {
+    if (!set.sections.length || !set.sections.every((section) => attempts.has(section.id))) {
+      continue;
+    }
+
+    let totalCorrect = 0;
+    let totalQuestions = 0;
+    let completedAt = "";
+    const sections = set.sections
+      .sort((first, second) => first.order_index - second.order_index)
+      .map((section) => {
+        const attempt = attempts.get(section.id);
+        totalCorrect += attempt.total_correct;
+        totalQuestions += attempt.total_questions;
+        if (attempt.completed_at > completedAt) completedAt = attempt.completed_at;
+        return {
+          attemptId: attempt.id,
+          title: section.title,
+          totalCorrect: attempt.total_correct,
+          totalQuestions: attempt.total_questions,
+          score: Math.round((attempt.total_correct * 100) / attempt.total_questions),
+        };
+      });
+
+    history.push({
+      id: set.id,
+      title: set.title,
+      program: set.exam_type.program.name,
+      completedAt,
+      totalCorrect,
+      totalQuestions,
+      score: Math.round((totalCorrect * 100) / totalQuestions),
+      sections,
+    });
+  }
+
+  history.sort((first, second) => second.completedAt.localeCompare(first.completedAt));
+  res.json({ history });
+});
+
 router.get("/api/practice/sections", requireIdentity, async (_req, res) => {
   const { data, error } = await admin
     .from("practice_sections")
@@ -149,14 +226,14 @@ router.post("/api/practice/start", requireIdentity, async (req, res) => {
 
 const answerSchema = z.object({
   attemptId: z.string().uuid(),
-  questionId: z.string().uuid(),
+  questionId: z.guid(),
   selectedOption: z.enum(["A", "B", "C", "D", "E"]).nullable(),
   isFlagged: z.boolean(),
 });
 
 router.post("/api/practice/answer", requireIdentity, async (req, res) => {
   const parsed = answerSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Jawaban tidak valid." });
+  if (!parsed.success) return res.status(400).json({ error: "Data jawaban tidak valid." });
 
   const { attemptId, questionId, selectedOption, isFlagged } = parsed.data;
   const { data: saved, error } = await admin.rpc("save_attempt_answer_for_participant", {

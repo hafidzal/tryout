@@ -106,9 +106,16 @@ export function ExamSetPage() {
                       <p className="mt-4 text-xs text-muted">
                         Waktu pengerjaan: {section.recommended_minutes} menit
                       </p>
-                      <Link className="button-primary mt-4" to={`/practice/section/${section.id}`}>
-                        Kerjakan tes →
-                      </Link>
+                      {section.question_count > 0 ? (
+                        <Link
+                          className="button-primary mt-4"
+                          to={`/practice/section/${section.id}`}
+                        >
+                          Kerjakan tes →
+                        </Link>
+                      ) : (
+                        <p className="mt-4 text-sm font-semibold text-muted">Segera hadir</p>
+                      )}
                     </article>
                   ))}
                 </div>

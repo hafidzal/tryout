@@ -27,6 +27,38 @@ await copyFile(
   "supabase/seeds/link_legacy_questions_to_kemala_nst1_latihan1.sql",
   `${target}/migrations/20261120120200_local_questions.sql`,
 );
+await copyFile(
+  "supabase/migrations/20261120130000_seed_kemala_nst2_latihan1.sql",
+  `${target}/migrations/20261120130000_seed_kemala_nst2_latihan1.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261120140000_seed_kemala_nst2_latihan1_math.sql",
+  `${target}/migrations/20261120140000_seed_kemala_nst2_latihan1_math.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261120150000_seed_kemala_nst2_latihan1_biology.sql",
+  `${target}/migrations/20261120150000_seed_kemala_nst2_latihan1_biology.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261120160000_seed_kemala_nst2_latihan1_chemistry.sql",
+  `${target}/migrations/20261120160000_seed_kemala_nst2_latihan1_chemistry.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261120170000_seed_kemala_nst2_latihan1_physics.sql",
+  `${target}/migrations/20261120170000_seed_kemala_nst2_latihan1_physics.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261121100000_seed_kemala_nst2_latihan2.sql",
+  `${target}/migrations/20261121100000_seed_kemala_nst2_latihan2.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261121110000_seed_pradita_tes_tpa_latihan1.sql",
+  `${target}/migrations/20261121110000_seed_pradita_tes_tpa_latihan1.sql`,
+);
+await copyFile(
+  "supabase/migrations/20261121120000_expand_pradita_tes_tpa.sql",
+  `${target}/migrations/20261121120000_expand_pradita_tes_tpa.sql`,
+);
 console.log(
   "Supabase lokal siap dikonfigurasi. Jalankan npx supabase start --workdir .supabase-local",
 );

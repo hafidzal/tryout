@@ -89,9 +89,19 @@ router.get("/api/catalog/sets/:setId", requireIdentity, async (req, res) => {
   if (!program?.is_active) return res.status(404).json({ error: "Program tes tidak aktif." });
   const { data: sections, error: sectionError } = await admin
     .from("practice_sections")
-    .select("id,exam_set_id,slug,title,description,recommended_minutes,order_index")
+    .select(
+      "id,exam_set_id,slug,title,description,recommended_minutes,order_index,questions(count)",
+    )
     .eq("exam_set_id", set.id)
     .order("order_index");
   if (sectionError) return res.status(500).json({ error: "Daftar subtes belum bisa dimuat." });
-  res.json({ program, examType, set, sections: sections ?? [] });
+  res.json({
+    program,
+    examType,
+    set,
+    sections: sections.map(({ questions, ...section }) => ({
+      ...section,
+      question_count: questions[0]?.count ?? 0,
+    })),
+  });
 });

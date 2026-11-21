@@ -1,0 +1,76 @@
+-- Cambridge IGCSE Physics 0625/11 (Core), May/June 2024.
+-- Adapted for automatic scoring. Apply after the NST 2 catalog migration.
+begin;
+
+create temporary table nst2_physics_target on commit drop as
+select s.id
+from public.practice_sections s
+join public.exam_sets e on e.id = s.exam_set_id
+join public.exam_types t on t.id = e.exam_type_id
+join public.exam_programs p on p.id = t.program_id
+where p.code = 'tes-kemala' and t.code = 'nst-2' and e.set_number = 1 and s.slug = 'physics';
+
+do $$
+begin
+  if (select count(*) from nst2_physics_target) <> 1 then
+    raise exception 'Subtes Physics NST 2 Latihan 1 belum tersedia. Jalankan migrasi katalog NST 2.';
+  end if;
+end;
+$$;
+
+update public.practice_sections
+set recommended_minutes = 45
+where id = (select id from nst2_physics_target);
+
+insert into public.questions (
+  id, section_id, question_text, option_a, option_b, option_c, option_d, option_e,
+  correct_option, explanation, question_image_url, created_at
+)
+select q.id, target.id, q.prompt, q.a, q.b, q.c, q.d, '', q.answer, q.explanation,
+       q.image_url, now() + q.position * interval '1 microsecond'
+from (values
+    ('a7240000-0000-4000-8000-000000000001'::uuid, 1, 'What is the length of the feather shown on the ruler?', '19 mm', '29 mm', '19 cm', '29 cm', 'A', 'Subtract the scale reading at one end from the reading at the other: 29 − 10 = 19 mm.', '/questions/nst2-physics-1/q01.webp'),
+    ('a7240000-0000-4000-8000-000000000002'::uuid, 2, 'Identical springs carry objects X and Y. How do their masses and weights compare?', 'Same mass, same weight', 'Same mass, X weighs less', 'X has less mass, same weight', 'X has less mass and weighs less', 'D', 'The spring holding Y stretches more, so Y has greater weight and, in the same gravitational field, greater mass.', '/questions/nst2-physics-1/q02.webp'),
+    ('a7240000-0000-4000-8000-000000000003'::uuid, 3, 'A bottle holds 750 cm³ of oil. The full bottle has a mass of 650 g and the empty bottle 50 g. What is the density of the oil?', '0.80 g/cm³', '0.93 g/cm³', '1.1 g/cm³', '1.3 g/cm³', 'A', 'The oil has a mass of 600 g. Its density is 600 ÷ 750 = 0.80 g/cm³.', '/questions/nst2-physics-1/q03.webp'),
+    ('a7240000-0000-4000-8000-000000000004'::uuid, 4, 'A spring has an unstretched length of 15.0 cm and a loaded length of 16.4 cm. Use the graph to find the load.', '0.55 N', '0.67 N', '3.5 N', '4.1 N', 'C', 'The extension is 1.4 cm. The graph gives a load of 3.5 N.', '/questions/nst2-physics-1/q04.webp'),
+    ('a7240000-0000-4000-8000-000000000005'::uuid, 5, 'Which item is not needed to find the centre of gravity of the piece of card?', 'Pencil', 'Pin', 'Weight on a thin string', 'Stopwatch', 'D', 'Suspend the card from two positions and mark the vertical lines using a plumb line. No timing is needed.', '/questions/nst2-physics-1/q05.webp'),
+    ('a7240000-0000-4000-8000-000000000006'::uuid, 6, 'What happens to the energy stores as a cyclist brakes to a stop?', 'The bicycle’s kinetic energy decreases and the brakes’ chemical energy increases.', 'The bicycle’s kinetic energy decreases and the brakes’ thermal energy increases.', 'The brakes’ thermal energy decreases and the bicycle’s kinetic energy increases.', 'The brakes’ thermal energy decreases and the bicycle’s chemical energy increases.', 'B', 'Friction transfers energy from the moving bicycle to the thermal store of the brakes and surroundings.', null),
+    ('a7240000-0000-4000-8000-000000000007'::uuid, 7, 'A horizontal force of 40 N pushes a box 4.0 m in 3.0 s. What is the power?', '3.3 W', '30 W', '53 W', '480 W', 'C', 'Work is 40 × 4.0 = 160 J. Power is 160 ÷ 3.0 ≈ 53 W.', '/questions/nst2-physics-1/q07.webp'),
+    ('a7240000-0000-4000-8000-000000000008'::uuid, 8, 'Four submarines move down in water of constant density as shown. Which have the least and greatest pressure increases, respectively?', 'P and Q; R and S', 'P and Q; R only', 'P only; R and S', 'P only; R only', 'A', 'Pressure change depends on the change in depth. P and Q descend 20 m, while R and S descend 40 m.', '/questions/nst2-physics-1/q08.webp'),
+    ('a7240000-0000-4000-8000-000000000009'::uuid, 9, 'Which processes both change a liquid into a gas? 1. Boiling. 2. Solidification. 3. Condensation. 4. Evaporation.', '1 and 3', '1 and 4', '2 and 3', '2 and 4', 'B', 'Both boiling and evaporation turn liquid into gas.', null),
+    ('a7240000-0000-4000-8000-000000000010'::uuid, 10, 'Why do the smoke particles in the diagram move randomly?', 'Collisions with air particles', 'They are less dense than air.', 'Convection currents', 'They gain energy from light.', 'A', 'Uneven collisions with moving air molecules cause Brownian motion.', '/questions/nst2-physics-1/q10.webp'),
+    ('a7240000-0000-4000-8000-000000000011'::uuid, 11, 'How do you convert a temperature in degrees Celsius to kelvin for this calculation?', 'Add 273.', 'Divide by 273.', 'Multiply by 273.', 'Subtract 273.', 'A', 'The kelvin scale has the same size steps and a different zero point, so T ≈ t + 273.', null),
+    ('a7240000-0000-4000-8000-000000000012'::uuid, 12, 'Air is heated in the cylinder shown, causing its frictionless piston to move outward against a constant external pressure. What changes?', 'Temperature and volume increase at constant pressure.', 'Temperature and pressure increase at constant volume.', 'Temperature, volume and pressure all increase.', 'Volume and pressure increase at constant temperature.', 'A', 'The freely moving piston allows the warmer gas to expand while balancing the same external pressure.', '/questions/nst2-physics-1/q12.webp'),
+    ('a7240000-0000-4000-8000-000000000013'::uuid, 13, 'What increases as a copper block is heated?', 'Number of atoms', 'Melting point', 'Internal energy', 'Density', 'C', 'Heating transfers energy to the block’s internal store.', null),
+    ('a7240000-0000-4000-8000-000000000014'::uuid, 14, 'Which process cools a liquid as more energetic molecules escape from its surface?', 'Boiling', 'Brownian motion', 'Condensation', 'Evaporation', 'D', 'During evaporation, escaping molecules carry energy away from the liquid surface.', null),
+    ('a7240000-0000-4000-8000-000000000015'::uuid, 15, 'In which situation is radiation the main method of energy transfer?', 'Heating water on a camping stove', 'Energy reaching Earth from the Sun', 'A convection heater warming a room', 'A glider gaining height in a thermal current', 'B', 'Electromagnetic radiation carries energy across the vacuum between the Sun and Earth.', null),
+    ('a7240000-0000-4000-8000-000000000016'::uuid, 16, 'Using x and y on the diagram, what are the wavelength and amplitude, respectively?', 'x and y', 'y and x', 'x and y/2', 'x/4 and y/2', 'D', 'The distance x spans four wavelengths and y is the full peak-to-trough height.', '/questions/nst2-physics-1/q16.webp'),
+    ('a7240000-0000-4000-8000-000000000017'::uuid, 17, 'Which description fits a seismic P-wave?', 'Longitudinal, vibration parallel to propagation', 'Longitudinal, vibration perpendicular to propagation', 'Transverse, vibration parallel to propagation', 'Transverse, vibration perpendicular to propagation', 'A', 'P-waves are compressional waves, with motion parallel to their direction of travel.', null),
+    ('a7240000-0000-4000-8000-000000000018'::uuid, 18, 'Which diagram shows diffraction?', 'A', 'B', 'C', 'D', 'D', 'In D, straight wavefronts pass through a narrow gap and spread out as curved wavefronts.', '/questions/nst2-physics-1/q18.webp'),
+    ('a7240000-0000-4000-8000-000000000019'::uuid, 19, 'Light travels from glass towards air. What happens when the angle of incidence exceeds the critical angle?', 'Refraction at 90°', 'Both reflection and refraction', 'Refraction only', 'Reflection within the glass only', 'D', 'At angles above the critical angle, total internal reflection occurs.', '/questions/nst2-physics-1/q19.webp'),
+    ('a7240000-0000-4000-8000-000000000020'::uuid, 20, 'Red light has frequency 430 × 10¹² Hz and wavelength 700 × 10⁻⁹ m. Which pair could describe blue light?', '190 × 10¹² Hz and 450 × 10⁻⁹ m', '190 × 10¹² Hz and 950 × 10⁻⁹ m', '670 × 10¹² Hz and 450 × 10⁻⁹ m', '670 × 10¹² Hz and 950 × 10⁻⁹ m', 'C', 'Blue light has a higher frequency and shorter wavelength than red light, with fλ about 3 × 10⁸ m/s.', null),
+    ('a7240000-0000-4000-8000-000000000021'::uuid, 21, 'Which pair shows an infrared use and a harmful effect of excessive exposure?', 'Cancer detection and mutations', 'Intruder alarms and skin burns', 'Fake banknote detection and cell damage', 'Thermal imaging and internal heating of body cells', 'B', 'Infrared detectors can be used in alarms. Intense infrared can heat and burn skin.', null),
+    ('a7240000-0000-4000-8000-000000000022'::uuid, 22, 'Which animal’s hearing range most closely resembles the typical human range, about 20 to 20,000 Hz?', 'Turtle, 20–1,000 Hz', 'Mouse, 1,000–1,000,000 Hz', 'Moth, 20,000–300,000 Hz', 'Elephant, 16–12,000 Hz', 'D', 'The elephant range overlaps most of the normal human range among these choices.', null),
+    ('a7240000-0000-4000-8000-000000000023'::uuid, 23, 'Which description of ultrasound travelling through air is correct?', 'Longitudinal, above 20,000 Hz', 'Longitudinal, below 20 Hz', 'Transverse, above 20,000 Hz', 'Transverse, below 20 Hz', 'A', 'Ultrasound is sound above 20 kHz. Sound in air is longitudinal.', null),
+    ('a7240000-0000-4000-8000-000000000024'::uuid, 24, 'Which diagram correctly shows the magnetic field around a bar magnet?', 'A', 'B', 'C', 'D', 'A', 'Outside the magnet, the field lines leave the north pole and enter the south pole.', '/questions/nst2-physics-1/q24.webp'),
+    ('a7240000-0000-4000-8000-000000000025'::uuid, 25, 'Which material conducts electricity well?', 'Glass', 'Copper', 'Rubber', 'Wood', 'B', 'Copper is a metal with mobile electrons.', null),
+    ('a7240000-0000-4000-8000-000000000026'::uuid, 26, 'What is electric current, and how should an ammeter be connected to measure it through a resistor?', 'Flow of charge, in parallel', 'Flow of charge, in series', 'Flow of voltage, in parallel', 'Flow of voltage, in series', 'B', 'Current is the flow of charge. A series ammeter carries the same current as the resistor.', null),
+    ('a7240000-0000-4000-8000-000000000027'::uuid, 27, 'What is the unit of potential difference?', 'Ampere (A)', 'Joule (J)', 'Ohm (Ω)', 'Volt (V)', 'D', 'Potential difference is measured in volts.', null),
+    ('a7240000-0000-4000-8000-000000000028'::uuid, 28, 'Which three switches must be closed for the heater to work?', 'S₁, S₂ and S₃', 'S₁, S₂ and S₄', 'S₁, S₃ and S₄', 'S₂, S₃ and S₄', 'B', 'S₁ and S₄ complete the main circuit, and S₂ completes the heater branch.', '/questions/nst2-physics-1/q28.webp'),
+    ('a7240000-0000-4000-8000-000000000029'::uuid, 29, 'Why is the metal case of an electrical appliance earthed?', 'To complete the normal operating circuit', 'To keep its cables dry', 'To stop its cables overheating', 'To protect the user from electric shock', 'D', 'Earthing provides a low-resistance path for fault current if the case becomes live.', null),
+    ('a7240000-0000-4000-8000-000000000030'::uuid, 30, 'A magnet moves into a coil. Which factor does not affect the magnitude of the induced e.m.f.?', 'Number of turns per unit length', 'Polarity of the magnet', 'Speed of the magnet', 'Strength of the magnet', 'B', 'Reversing the polarity reverses the induced voltage direction without changing its magnitude for the same motion.', '/questions/nst2-physics-1/q30.webp'),
+    ('a7240000-0000-4000-8000-000000000031'::uuid, 31, 'Which set of supplied items is essential for the simple d.c. motor in this question?', 'Ammeter, battery and resistor', 'Ammeter, coil and voltmeter', 'Battery, coil and magnets', 'Magnets, resistor and voltmeter', 'C', 'The battery supplies current to the coil, which experiences a turning effect in the magnetic field.', null),
+    ('a7240000-0000-4000-8000-000000000032'::uuid, 32, 'What are the charges of the nucleus and orbiting electrons, respectively?', 'Negative and negative', 'Negative and positive', 'Positive and negative', 'Positive and positive', 'C', 'Protons give the nucleus a positive charge. Electrons are negatively charged.', null),
+    ('a7240000-0000-4000-8000-000000000033'::uuid, 33, 'What are the relative charges of a proton and a neutron, respectively?', '+1 and −1', '+1 and 0', '−1 and +1', '−1 and 0', 'B', 'A proton has charge +1, and a neutron is neutral.', null),
+    ('a7240000-0000-4000-8000-000000000034'::uuid, 34, 'What happens to the nucleus of a radioactive radon atom after alpha emission?', 'It becomes a radon isotope with fewer neutrons.', 'It becomes a radon isotope with more neutrons.', 'It becomes an element with a higher proton number.', 'It becomes an element with a lower proton number.', 'D', 'An alpha particle contains two protons, so emission reduces the proton number by two.', null),
+    ('a7240000-0000-4000-8000-000000000035'::uuid, 35, 'Strontium-90 has atomic number 38. Which statement is correct?', 'Its nucleus has 38 neutrons.', 'Its nucleus has 52 neutrons.', 'Its nucleus has 90 electrons.', 'Its nucleus has 90 neutrons.', 'B', 'Neutron number equals mass number minus proton number: 90 − 38 = 52.', null),
+    ('a7240000-0000-4000-8000-000000000036'::uuid, 36, 'Which of these materials is best for lining a storage box to reduce escaping radiation?', 'Aluminium', 'Lead', 'Paper', 'Plastic', 'B', 'Dense lead attenuates penetrating radiation more effectively than the other listed materials.', null),
+    ('a7240000-0000-4000-8000-000000000037'::uuid, 37, 'Which annual pattern is explained by Earth’s orbit around the Sun together with its axial tilt?', 'Day and night', 'The phases of the Moon', 'The seasons', 'The daily apparent motion of the Sun', 'C', 'As Earth orbits, its tilted axis changes the sunlight received by each hemisphere over the year.', null),
+    ('a7240000-0000-4000-8000-000000000038'::uuid, 38, 'Venus and Earth orbit at radii 110 × 10⁶ km and 150 × 10⁶ km. When closest, how long does light take to travel between them at 0.30 × 10⁶ km/s?', '130 s', '370 s', '500 s', '870 s', 'A', 'The closest separation is 40 × 10⁶ km. Dividing by the speed gives about 133 s, closest to 130 s.', '/questions/nst2-physics-1/q38.webp'),
+    ('a7240000-0000-4000-8000-000000000039'::uuid, 39, 'Which three types of radiation are the main components of sunlight in this question?', 'Infrared, radio and ultraviolet', 'Infrared, visible and ultraviolet', 'Microwaves, visible and X-rays', 'Radio, X-rays and ultraviolet', 'B', 'Most solar radiation is in infrared and visible wavelengths, with a smaller ultraviolet component.', null),
+    ('a7240000-0000-4000-8000-000000000040'::uuid, 40, 'What is a light-year?', 'The time light takes to travel 1 km', 'The time light takes to travel from the Sun to Earth', 'The distance light travels in space in one year', 'The distance light travels from the Sun to Earth', 'C', 'A light-year is a unit of distance equal to the distance light travels in vacuum in one year.', null)
+) as q(id, position, prompt, a, b, c, d, answer, explanation, image_url)
+cross join nst2_physics_target target
+on conflict (id) do nothing;
+
+commit;

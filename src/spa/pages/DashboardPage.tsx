@@ -1,10 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import type { ExamProgram, ExamProgramCatalog } from "@/lib/types";
 import { Mascot, SchoolMark } from "@/spa/components/Brand";
 import { LoadingState } from "@/spa/components/LoadingState";
 import { Shell, useAuth } from "@/spa/App";
+
+const schoolMarks = new Map<string, ComponentProps<typeof SchoolMark>["school"]>([
+  ["tes-kemala", "kemala"],
+  ["tes-taruna", "taruna"],
+  ["tes-pradita", "pradita"],
+]);
 
 export function DashboardPage() {
   const [programs, setPrograms] = useState<ExamProgram[]>([]);
@@ -99,30 +105,33 @@ export function DashboardPage() {
                 aria-label="Pilih sekolah tujuan"
                 className="grid gap-2 sm:grid-cols-2 md:grid-cols-1"
               >
-                {programs.map((program) => (
-                  <button
-                    key={program.id}
-                    type="button"
-                    aria-pressed={program.code === selected.code}
-                    aria-controls="paket-tryout"
-                    onClick={() => setSelectedCode(program.code)}
-                    className="group flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left text-sm font-bold transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-[#fff0e1]"
-                  >
-                    {program.code === "tes-kemala" || program.code === "tes-taruna" ? (
-                      <SchoolMark
-                        school={program.code === "tes-kemala" ? "kemala" : "taruna"}
-                        size={44}
-                        className="rounded-xl bg-[#fff0e1] p-1"
-                      />
-                    ) : (
-                      <Mascot pose="think" size={44} className="rounded-xl bg-[#fff0e1] p-1" />
-                    )}
-                    <span className="min-w-0 flex-1">{program.name}</span>
-                    <span aria-hidden="true" className="text-lg text-accent">
-                      ›
-                    </span>
-                  </button>
-                ))}
+                {programs.map((program) => {
+                  const school = schoolMarks.get(program.code);
+                  return (
+                    <button
+                      key={program.id}
+                      type="button"
+                      aria-pressed={program.code === selected.code}
+                      aria-controls="paket-tryout"
+                      onClick={() => setSelectedCode(program.code)}
+                      className="group flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left text-sm font-bold transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-[#fff0e1]"
+                    >
+                      {school ? (
+                        <SchoolMark
+                          school={school}
+                          size={44}
+                          className="rounded-xl bg-[#fff0e1] p-1"
+                        />
+                      ) : (
+                        <Mascot pose="think" size={44} className="rounded-xl bg-[#fff0e1] p-1" />
+                      )}
+                      <span className="min-w-0 flex-1">{program.name}</span>
+                      <span aria-hidden="true" className="text-lg text-accent">
+                        ›
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               <div id="paket-tryout">
                 <ProgramPackages key={selected.code} program={selected} />
@@ -133,12 +142,91 @@ export function DashboardPage() {
 
         <section id="riwayat" className="mt-9 scroll-mt-24">
           <h2 className="text-xl font-bold sm:text-2xl">Riwayat tryout</h2>
-          <div className="card mt-4 p-5 text-sm text-muted">
-            Tryout yang sudah selesai akan muncul di sini.
-          </div>
+          <TryoutHistory key={user?.id} />
         </section>
       </main>
     </Shell>
+  );
+}
+
+type TryoutResult = {
+  id: string;
+  title: string;
+  program: string;
+  score: number;
+  totalCorrect: number;
+  totalQuestions: number;
+  sections: {
+    attemptId: string;
+    title: string;
+    score: number;
+    totalCorrect: number;
+    totalQuestions: number;
+  }[];
+};
+
+function TryoutHistory() {
+  const [history, setHistory] = useState<TryoutResult[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const request = new AbortController();
+    void apiFetch("/api/practice/history", { signal: request.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Riwayat tryout belum bisa dimuat.");
+        const result = await response.json();
+        if (!request.signal.aborted) setHistory(result.history);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setError("Riwayat tryout belum bisa dimuat.");
+      });
+    return () => request.abort();
+  }, []);
+
+  if (error)
+    return (
+      <p role="alert" className="card mt-4 p-5 text-sm text-red-700">
+        {error}
+      </p>
+    );
+  if (!history)
+    return <LoadingState label="Memuat riwayat tryout…" className="card mt-4 min-h-24" />;
+  if (!history.length)
+    return (
+      <p className="card mt-4 p-5 text-sm text-muted">
+        Selesaikan semua subtes dalam satu paket untuk melihat nilai keseluruhan.
+      </p>
+    );
+
+  return (
+    <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+      {history.map((result) => (
+        <li key={result.id} className="card min-w-0 p-5">
+          <p className="text-xs font-semibold text-muted">{result.program}</p>
+          <h3 className="mt-1 font-bold">{result.title}</h3>
+          <p className="mt-3 text-sm text-muted">
+            Nilai keseluruhan <strong className="text-lg text-accent">{result.score}/100</strong>
+            {" · "}
+            {result.totalCorrect}/{result.totalQuestions} benar
+          </p>
+          <ul className="mt-3 divide-y divide-line border-t border-line">
+            {result.sections.map((section) => (
+              <li key={section.attemptId} className="py-2">
+                <Link
+                  to={`/review/${section.attemptId}`}
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm hover:underline"
+                >
+                  <span className="font-semibold text-accent">{section.title}</span>
+                  <span className="text-muted">
+                    {section.score}/100 · {section.totalCorrect}/{section.totalQuestions} benar
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
 

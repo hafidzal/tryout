@@ -47,4 +47,8 @@ export type ExamTypeWithSets = {
   sets: ExamSet[];
 };
 export type ExamProgramCatalog = { program: ExamProgram; types: ExamTypeWithSets[] };
-export type ExamSetSection = Section & { exam_set_id: string; order_index: number };
+export type ExamSetSection = Section & {
+  exam_set_id: string;
+  order_index: number;
+  question_count: number;
+};
