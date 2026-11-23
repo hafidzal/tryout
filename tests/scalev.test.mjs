@@ -16,6 +16,12 @@ test("Scalev signature covers the exact payload", () => {
   assert.equal(validScalevSignature(body, "invalid", "local-test"), false);
 });
 
+test("Scalev activation probes do not require an order ID", () => {
+  assert.equal(parseScalevEvent(asBody("business.test_event", {})), null);
+  assert.throws(() => parseScalevEvent(asBody("order.created", {})));
+  assert.throws(() => parseScalevEvent(asBody("payment.received", { payment_status: "paid" })));
+});
+
 test("only a paid or settled payment event can record payment", () => {
   for (const status of ["paid", "settled"]) {
     assert.equal(

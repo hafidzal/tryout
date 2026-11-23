@@ -5,7 +5,7 @@ const identifier = z.union([z.string().trim().min(1).max(200), z.int()]).transfo
 const envelope = z.object({
   unique_id: identifier,
   event: z.string(),
-  data: z.object({ id: identifier }).passthrough(),
+  data: z.looseObject({}),
 });
 const email = z.email().max(254);
 
@@ -18,21 +18,21 @@ export function validScalevSignature(body, signature, secret) {
 
 export function parseScalevEvent(body) {
   const event = envelope.parse(JSON.parse(body.toString("utf8")));
-  if (
-    event.event === "payment.received" &&
-    ["paid", "settled"].includes(event.data.payment_status)
-  ) {
+  if (event.event !== "payment.received" && event.event !== "order.created") return null;
+
+  const orderKey = identifier.parse(event.data.id);
+  if (event.event === "payment.received") {
+    if (!["paid", "settled"].includes(event.data.payment_status)) return null;
+
     return {
       event_key: event.unique_id,
       kind: event.event,
-      order_key: event.data.id,
+      order_key: orderKey,
       email_address: null,
       customer_name: null,
       purchased_variant: null,
     };
   }
-  if (event.event !== "order.created") return null;
-
   const rawEmail = event.data.customer?.email || event.data.destination_address?.email;
   const parsedEmail = email.safeParse(
     typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "",
@@ -45,7 +45,7 @@ export function parseScalevEvent(body) {
   return {
     event_key: event.unique_id,
     kind: event.event,
-    order_key: event.data.id,
+    order_key: orderKey,
     email_address: parsedEmail.success ? parsedEmail.data : null,
     customer_name: typeof name === "string" ? name.trim().slice(0, 200) || null : null,
     purchased_variant: variant.success ? variant.data : null,
