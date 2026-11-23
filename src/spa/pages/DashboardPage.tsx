@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/api";
 import type { ExamProgram, ExamProgramCatalog } from "@/lib/types";
 import { Mascot, SchoolMark } from "@/spa/components/Brand";
 import { LoadingState } from "@/spa/components/LoadingState";
+import { SimulationNotice } from "@/spa/components/SimulationNotice";
 import { Shell, useAuth } from "@/spa/App";
 
 const schoolMarks = new Map<string, ComponentProps<typeof SchoolMark>["school"]>([
@@ -144,6 +145,7 @@ export function DashboardPage() {
           <h2 className="text-xl font-bold sm:text-2xl">Riwayat tryout</h2>
           <TryoutHistory key={user?.id} />
         </section>
+        <SimulationNotice />
       </main>
     </Shell>
   );

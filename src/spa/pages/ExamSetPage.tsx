@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/api";
 import type { ExamSet, ExamSetSection } from "@/lib/types";
 import { Mascot } from "@/spa/components/Brand";
 import { LoadingState } from "@/spa/components/LoadingState";
+import { SimulationNotice } from "@/spa/components/SimulationNotice";
 import { Shell } from "@/spa/App";
 
 type SetDetails = {
@@ -77,6 +78,8 @@ export function ExamSetPage() {
                 <Mascot pose="test" size={144} className="size-20 sm:size-36" />
               </div>
             </section>
+
+            <SimulationNotice />
 
             {details.sections.length === 0 ? (
               <div className="card mt-7 p-6 text-sm text-muted">

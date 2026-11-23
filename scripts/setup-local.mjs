@@ -59,6 +59,10 @@ await copyFile(
   "supabase/migrations/20261121120000_expand_pradita_tes_tpa.sql",
   `${target}/migrations/20261121120000_expand_pradita_tes_tpa.sql`,
 );
+await copyFile(
+  "supabase/migrations/20261123100000_clarify_kemala_verbal_vocabulary.sql",
+  `${target}/migrations/20261123100000_clarify_kemala_verbal_vocabulary.sql`,
+);
 console.log(
   "Supabase lokal siap dikonfigurasi. Jalankan npx supabase start --workdir .supabase-local",
 );
