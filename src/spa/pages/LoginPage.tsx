@@ -78,9 +78,7 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
         throw new Error(result.error ?? "Kode masuk belum bisa dikirim. Coba lagi.");
       setSentEmail(address);
       setToken("");
-      setMessage(
-        "Jika email ini memiliki akses aktif, kode masuk akan dikirim. Periksa juga folder spam.",
-      );
+      setMessage("Jika email ini memiliki akses aktif, kode masuk akan dikirim.");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Kode masuk belum bisa dikirim. Coba lagi.",
@@ -138,6 +136,7 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
+                aria-describedby="otp-email-help"
                 pattern="[0-9]+"
                 required
                 disabled={busy}
@@ -146,6 +145,14 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
                 className="field"
               />
             </label>
+            <p
+              id="otp-email-help"
+              className="rounded-xl border border-line bg-paper p-3 text-sm text-muted"
+            >
+              Kode belum masuk? Cek folder <strong>Spam</strong> atau <strong>Junk</strong> dan cari
+              email dari <strong className="break-words">noreply@tryoutsma.my.id</strong>. Jika ada
+              beberapa email, gunakan kode dari email terbaru.
+            </p>
             <button disabled={busy} className="button-primary w-full">
               {busy ? "Memproses…" : "Verifikasi dan masuk"}
             </button>
