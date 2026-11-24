@@ -76,18 +76,10 @@ export function LoginPage({ callback = false }: { callback?: boolean }) {
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.error ?? "Kode masuk belum bisa dikirim. Coba lagi.");
-      const { error } = await supabase.auth.signInWithOtp({
-        email: address,
-        options: {
-          emailRedirectTo: `${location.origin}/auth/callback`,
-          shouldCreateUser: false,
-        },
-      });
-      if (error) throw error;
       setSentEmail(address);
       setToken("");
       setMessage(
-        "Periksa email untuk kode masuk. Jika email juga berisi tautan, tautan itu tetap bisa digunakan.",
+        "Jika email ini memiliki akses aktif, kode masuk akan dikirim. Periksa juga folder spam.",
       );
     } catch (error) {
       setMessage(

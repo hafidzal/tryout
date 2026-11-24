@@ -14,6 +14,10 @@ import { router as scalevRoutes } from "./routes/scalev.mjs";
 export function createApp({ serveDist = true } = {}) {
   const app = express();
   app.disable("x-powered-by");
+  if (config.production) {
+    // The production app port is published on loopback behind one reverse proxy.
+    app.set("trust proxy", 1);
+  }
   app.use(cors({ origin: config.origin, credentials: true }));
   app.use(scalevRoutes);
   app.use(express.json({ limit: "1mb" }));
@@ -29,6 +33,30 @@ export function createApp({ serveDist = true } = {}) {
 
   if (serveDist) {
     const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
+    if (config.production) {
+      const authOrigins = [
+        ...new Set(
+          [config.supabaseUrl, config.frontendSupabaseUrl]
+            .filter(Boolean)
+            .map((url) => new URL(url).origin),
+        ),
+      ];
+      const policy = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: https:",
+        `connect-src 'self' ${authOrigins.join(" ")}`.trim(),
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'none'",
+        "form-action 'self'",
+      ].join("; ");
+      app.use((_req, res, next) => {
+        res.set("Content-Security-Policy-Report-Only", policy);
+        next();
+      });
+    }
     app.use(express.static(distPath));
     app.get("/{*path}", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }

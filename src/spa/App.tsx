@@ -81,6 +81,23 @@ export function useAuth() {
 
 function Header({ user }: { user: User | null }) {
   const name = user?.email ?? "Peserta";
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      const response = await fetch("/api/auth/signout", { method: "POST" });
+      if (!response.ok) throw new Error();
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      location.assign("/login");
+    } catch {
+      setSignOutError("Belum bisa keluar. Coba lagi.");
+      setSigningOut(false);
+    }
+  }
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
       <div className="shell flex min-h-[68px] items-center justify-between gap-3 py-2 sm:min-h-[76px]">
@@ -100,15 +117,13 @@ function Header({ user }: { user: User | null }) {
           {user && (
             <button
               className="text-xs font-bold text-muted"
-              onClick={async () => {
-                await fetch("/api/auth/signout", { method: "POST" });
-                await supabase.auth.signOut();
-                location.assign("/login");
-              }}
+              disabled={signingOut}
+              onClick={signOut}
             >
               Keluar
             </button>
           )}
+          {signOutError && <span role="alert">{signOutError}</span>}
         </div>
       </div>
     </header>
